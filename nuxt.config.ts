@@ -70,6 +70,9 @@ export default defineNuxtConfig({
       enabled: Boolean(process.env.POSTHOG_SOURCE_MAP_API_KEY),
       projectId: process.env.POSTHOG_PROJECT_ID || '281423',
       personalApiKey: process.env.POSTHOG_SOURCE_MAP_API_KEY ?? '',
+      // Gardées après l'envoi à PostHog pour partir aussi vers Orbi ; le
+      // Dockerfile les supprime ensuite.
+      deleteAfterUpload: false,
     },
   },
 

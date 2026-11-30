@@ -11,11 +11,20 @@ ARG POSTHOG_PROJECT_ID=281423
 ARG POSTHOG_HOST=https://eu.posthog.com
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+ARG APP_VERSION=development
+ARG ORBI_PROJECT=10
 RUN --mount=type=secret,id=posthog_source_map_api_key,required=true \
     POSTHOG_SOURCE_MAP_API_KEY="$(cat /run/secrets/posthog_source_map_api_key)" \
     POSTHOG_PROJECT_ID="$POSTHOG_PROJECT_ID" \
     POSTHOG_HOST="$POSTHOG_HOST" \
     npm run build
+# Les source maps vont aussi à Orbi (si sa clé secrète est fournie), puis
+# sont retirées : elles n'entrent jamais dans l'image servie.
+RUN --mount=type=secret,id=orbi_source_map_secret,required=false \
+    ORBI_SECRET="$(cat /run/secrets/orbi_source_map_secret 2>/dev/null || true)" \
+    ORBI_PROJECT="$ORBI_PROJECT" \
+    node scripts/upload-orbi-sourcemaps.mjs --release "$APP_VERSION" --dir .output/public/_nuxt --prefix /_nuxt \
+    && find .output -name '*.map' -type f -delete
 
 FROM node:26.12-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS runner
 WORKDIR /app
