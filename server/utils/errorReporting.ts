@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { forwardErrorToOrbi } from './orbiErrorForwarding'
 
 type ErrorSource = 'client' | 'server'
 type ErrorSeverity = 'warning' | 'error' | 'fatal'
@@ -28,6 +29,17 @@ export async function reportApplicationError(report: ErrorReport) {
       .update(`${report.source}:${message}:${stack?.split('\n')[0] || ''}`)
       .digest('hex')
 
+    // Orbi d'abord : il reçoit l'erreur même si Supabase est en panne.
+    const orbi = forwardErrorToOrbi({
+      source: report.source,
+      severity: report.severity || 'error',
+      message,
+      stack,
+      path,
+      fingerprint,
+      metadata: report.metadata,
+    })
+
     const supabase = getSupabaseAdmin()
     const { error } = await supabase.from('application_errors').insert({
       organization_id: report.organizationId || null,
@@ -40,6 +52,7 @@ export async function reportApplicationError(report: ErrorReport) {
       metadata: report.metadata || {},
     })
 
+    await orbi
     if (error) throw error
 
     const config = useRuntimeConfig()
