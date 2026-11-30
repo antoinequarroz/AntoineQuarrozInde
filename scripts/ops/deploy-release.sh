@@ -119,6 +119,13 @@ if ! grep -q '^phx_' "$posthog_source_map_secret"; then
   exit 1
 fi
 
+# Clé secrète du projet Orbi pour ses source maps : facultative. Absente, le
+# build continue sans envoyer les source maps à Orbi.
+orbi_source_map_secret="$(mktemp)"
+trap 'rm -f "$posthog_source_map_secret" "$orbi_source_map_secret"' EXIT
+chmod 600 "$orbi_source_map_secret"
+sed -n 's/^ORBI_SOURCE_MAP_SECRET=//p' "$PWD/.env" | head -n 1 > "$orbi_source_map_secret"
+
 previous_image="$(docker inspect --format '{{.Image}}' "$container_name" 2>/dev/null || true)"
 if [[ -n "$previous_image" ]]; then
   docker image tag "$previous_image" "$image_name:$previous_tag"
@@ -163,6 +170,7 @@ git archive --format=tar HEAD \
       --build-arg "POSTHOG_PROJECT_ID=281423" \
       --build-arg "POSTHOG_HOST=https://eu.posthog.com" \
       --secret "id=posthog_source_map_api_key,src=$posthog_source_map_secret" \
+      --secret "id=orbi_source_map_secret,src=$orbi_source_map_secret" \
       --tag "$image_name:$candidate_tag" \
       -
 docker compose up -d --no-build --remove-orphans
