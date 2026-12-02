@@ -56,15 +56,36 @@ function tags(html, name) {
     .map(match => attributes(match[0]))
 }
 
+// A slow third-party host (Supabase Storage for article images) must not roll
+// back a healthy release: network errors and timeouts get three attempts.
+// HTTP and content-type errors still fail at once.
+async function fetchWithRetry(url, expectedType) {
+  for (let attempt = 1; ; attempt++) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 12_000)
+    try {
+      const response = await fetch(url, {
+        redirect: 'manual',
+        signal: controller.signal,
+        headers: expectedType === 'image' ? { Range: 'bytes=0-0' } : undefined,
+      })
+      return { response, clear: () => clearTimeout(timeout) }
+    }
+    catch (error) {
+      clearTimeout(timeout)
+      if (attempt >= 3) throw error
+      console.warn(`${url}: ${error instanceof Error ? error.message : 'request failed'} (attempt ${attempt}/3), retrying.`)
+      await new Promise(resolve => setTimeout(resolve, 2_000 * attempt))
+    }
+  }
+}
+
 async function fetchChecked(url, expectedType) {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 12_000)
+  let clear = () => {}
   try {
-    const response = await fetch(url, {
-      redirect: 'manual',
-      signal: controller.signal,
-      headers: expectedType === 'image' ? { Range: 'bytes=0-0' } : undefined,
-    })
+    const result = await fetchWithRetry(url, expectedType)
+    clear = result.clear
+    const response = result.response
     if (!response.ok) fail(`${url}: unexpected HTTP ${response.status}.`)
     const contentType = response.headers.get('content-type')?.toLowerCase() || ''
     if (expectedType === 'image') {
@@ -84,7 +105,7 @@ async function fetchChecked(url, expectedType) {
     fail(`${url}: ${error instanceof Error ? error.message : 'request failed'}.`)
   }
   finally {
-    clearTimeout(timeout)
+    clear()
   }
 }
 
