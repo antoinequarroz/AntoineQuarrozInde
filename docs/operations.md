@@ -564,6 +564,10 @@ OFFSITE_KEEP_DAYS=30
 REQUIRE_OFFSITE_BACKUP=true
 ```
 
+`OFFSITE_AGE_RECIPIENT` accepte plusieurs clés publiques `age` séparées par
+des virgules (`age1...,age1...`) : chacune des clés privées correspondantes peut
+alors déchiffrer l'archive, ce qui évite de dépendre d'une seule clé.
+
 La sauvegarde est chiffrée avec `age` avant son transfert. La clé privée `age`
 doit être conservée hors du VPS (gestionnaire de mots de passe et copie froide).
 Le moniteur vérifie alors qu'une copie indépendante a moins de 36 heures.

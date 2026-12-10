@@ -194,7 +194,10 @@ if [[ -n "$OFFSITE_REMOTE" || -n "$AGE_RECIPIENT" ]]; then
   command -v rclone >/dev/null || { echo "rclone is required for offsite backups" >&2; exit 1; }
 
   ENCRYPTED="$WORK_DIR/$(basename "$ARCHIVE").age"
-  age --recipient "$AGE_RECIPIENT" --output "$ENCRYPTED" "$ARCHIVE"
+  # OFFSITE_AGE_RECIPIENT may list several public keys separated by spaces or commas.
+  AGE_ARGS=()
+  for recipient in ${AGE_RECIPIENT//,/ }; do AGE_ARGS+=(--recipient "$recipient"); done
+  age "${AGE_ARGS[@]}" --output "$ENCRYPTED" "$ARCHIVE"
   (cd "$(dirname "$ENCRYPTED")" && sha256sum "$(basename "$ENCRYPTED")") > "$ENCRYPTED.sha256"
   rclone copyto "$ENCRYPTED" "${OFFSITE_REMOTE%/}/$(basename "$ENCRYPTED")" --immutable
   rclone copyto "$ENCRYPTED.sha256" "${OFFSITE_REMOTE%/}/$(basename "$ENCRYPTED.sha256")" --immutable
