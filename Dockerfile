@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1.7
-FROM node:26.12-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS deps
+FROM node:26.15-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 WORKDIR /app
 COPY package*.json ./
 COPY scripts/prepare-nuxt.mjs ./scripts/prepare-nuxt.mjs
 RUN npm ci --legacy-peer-deps
 
-FROM node:26.12-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS build
+FROM node:26.15-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 ARG POSTHOG_PROJECT_ID=281423
 ARG POSTHOG_HOST=https://eu.posthog.com
@@ -26,7 +26,7 @@ RUN --mount=type=secret,id=orbi_source_map_secret,required=false \
     node scripts/upload-orbi-sourcemaps.mjs --release "$APP_VERSION" --dir .output/public/_nuxt --prefix /_nuxt \
     && find .output -name '*.map' -type f -delete
 
-FROM node:26.12-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS runner
+FROM node:26.15-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 WORKDIR /app
 ARG APP_VERSION=development
 ARG APP_BUILD_TIME=unknown
